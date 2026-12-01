@@ -1,0 +1,3 @@
+questionText,optionA,optionB,optionC,optionD,correctAnswer,explanation
+Which key is used to delete the character to the left of the cursor?,Delete,Backspace,Enter,Shift,B,Backspace removes the character before the cursor.
+"Which of these is a unit of storage, in order from smallest to largest?","Byte, Bit, KB, MB","Bit, Byte, KB, MB","KB, Byte, Bit, MB","MB, KB, Byte, Bit",B,"A bit is the smallest unit; 8 bits make a byte, then KB, MB."

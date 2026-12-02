@@ -4,6 +4,37 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const connectDB = require('./config/db');
+const User = require('./models/User');
+
+// Creates the first admin account when the server starts, if there is no admin yet.
+// Set ADMIN_MATRIC and ADMIN_PASSWORD (and optionally ADMIN_NAME, ADMIN_EMAIL) in the server settings.
+// After the admin exists this does nothing, so it is safe to leave in place.
+async function ensureAdmin() {
+  try {
+    if (await User.exists({ role: 'admin' })) return;
+    const password = process.env.ADMIN_PASSWORD;
+    if (!password) {
+      console.log('No admin account yet. Set ADMIN_MATRIC and ADMIN_PASSWORD to create one automatically.');
+      return;
+    }
+    if (password.length < 8) {
+      console.error('ADMIN_PASSWORD is too short (use at least 8 characters). Admin not created.');
+      return;
+    }
+    const matricNo = (process.env.ADMIN_MATRIC || 'ADMIN001').trim().toUpperCase();
+    await User.create({
+      fullName: process.env.ADMIN_NAME || 'CBT Administrator',
+      matricNo,
+      email: process.env.ADMIN_EMAIL || 'admin@yabatech.edu.ng',
+      password,
+      role: 'admin',
+      department: 'Computer Science',
+    });
+    console.log(`Admin account created. Log in at /admin/login with matric number ${matricNo}`);
+  } catch (err) {
+    console.error('Could not create the admin account:', err.message);
+  }
+}
 
 if (!process.env.JWT_SECRET || !process.env.MONGO_URI) {
   console.error('Missing JWT_SECRET or MONGO_URI. Copy .env.example to .env and fill it in.');
@@ -43,8 +74,10 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 connectDB()
+  .then(ensureAdmin)
   .then(() => app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`)))
   .catch((err) => {
     console.error('Could not connect to MongoDB:', err.message);
     process.exit(1);
   });
+

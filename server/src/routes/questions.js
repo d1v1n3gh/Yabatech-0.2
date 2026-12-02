@@ -13,23 +13,36 @@ router.use(auth, requireRole('admin'));
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } });
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
-// Validates one question (used by the form and by each CSV row)
+// Validates one question (used by the form and by each CSV row).
+// Two kinds: 'mcq' (four options) and 'tf' (True/False; correctAnswer may be True, False, T, F, A or B).
 function cleanQuestion(src) {
   const str = (v) => String(v ?? '').trim();
+  const rawType = str(src.type).toLowerCase().replace(/[\s_/-]/g, '');
+  const looksTF = !str(src.optionC) && !str(src.optionD) && /^(true|false|t|f)$/i.test(str(src.correctAnswer));
+  const isTF = ['tf', 'truefalse', 'trueorfalse', 'alternative'].includes(rawType) || (!rawType && looksTF);
+
   const data = {
+    type: isTF ? 'tf' : 'mcq',
     questionText: str(src.questionText),
-    optionA: str(src.optionA),
-    optionB: str(src.optionB),
-    optionC: str(src.optionC),
-    optionD: str(src.optionD),
+    optionA: isTF ? 'True' : str(src.optionA),
+    optionB: isTF ? 'False' : str(src.optionB),
+    optionC: isTF ? '' : str(src.optionC),
+    optionD: isTF ? '' : str(src.optionD),
     correctAnswer: str(src.correctAnswer).toUpperCase(),
     explanation: str(src.explanation),
   };
-  for (const k of ['questionText', 'optionA', 'optionB', 'optionC', 'optionD']) {
-    if (!data[k]) return { error: `${k} is required` };
-  }
-  if (!['A', 'B', 'C', 'D'].includes(data.correctAnswer)) {
-    return { error: 'correctAnswer must be A, B, C or D' };
+  if (isTF) {
+    const a = data.correctAnswer;
+    data.correctAnswer = a === 'TRUE' || a === 'T' || a === 'A' ? 'A' : a === 'FALSE' || a === 'F' || a === 'B' ? 'B' : a;
+    if (!data.questionText) return { error: 'questionText is required' };
+    if (!['A', 'B'].includes(data.correctAnswer)) return { error: 'For a true/false question, correctAnswer must be True or False' };
+  } else {
+    for (const k of ['questionText', 'optionA', 'optionB', 'optionC', 'optionD']) {
+      if (!data[k]) return { error: `${k} is required` };
+    }
+    if (!['A', 'B', 'C', 'D'].includes(data.correctAnswer)) {
+      return { error: 'correctAnswer must be A, B, C or D' };
+    }
   }
   const year = str(src.year);
   if (year) {
@@ -93,11 +106,11 @@ router.post(
     }
     if (!records.length) return res.status(400).json({ message: 'The CSV file has no rows' });
 
-    const required = ['questiontext', 'optiona', 'optionb', 'optionc', 'optiond', 'correctanswer'];
+    const required = ['questiontext', 'correctanswer'];
     const missing = required.filter((k) => !(k in records[0]));
     if (missing.length) {
       return res.status(400).json({
-        message: 'CSV is missing columns. Expected: questionText, optionA, optionB, optionC, optionD, correctAnswer, explanation',
+        message: 'CSV is missing columns. Expected: type, questionText, optionA, optionB, optionC, optionD, correctAnswer, explanation',
       });
     }
 
@@ -105,6 +118,7 @@ router.post(
     const errors = [];
     records.forEach((r, i) => {
       const { error, data } = cleanQuestion({
+        type: r.type,
         questionText: r.questiontext,
         optionA: r.optiona,
         optionB: r.optionb,

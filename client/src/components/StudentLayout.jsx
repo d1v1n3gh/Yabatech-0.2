@@ -5,6 +5,8 @@ import { Icon, Logo } from './ui.jsx';
 const links = [
   { to: '/dashboard', label: 'Dashboard', icon: 'home', end: true },
   { to: '/take-test', label: 'Take Test', icon: 'play' },
+  { to: '/exam', label: 'Exam', icon: 'clock' },
+  { to: '/theory', label: 'Theory', icon: 'pencil' },
   { to: '/history', label: 'History', icon: 'chart' },
 ];
 
@@ -66,7 +68,7 @@ export default function StudentLayout() {
       </footer>
 
       {/* Mobile bottom tab bar - big tap targets */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.map((l) => (
           <NavLink
             key={l.to}

@@ -40,11 +40,11 @@ router.post(
         });
     }
 
-    const available = await Question.countDocuments({ courseId: course._id });
+    const available = await Question.countDocuments({ courseId: course._id, type: { $ne: 'tf' } });
     if (!available) return res.status(400).json({ message: 'No questions have been added for this course yet' });
 
     const size = Math.min(n, available);
-    const picked = await Question.aggregate([{ $match: { courseId: course._id } }, { $sample: { size } }]);
+    const picked = await Question.aggregate([{ $match: { courseId: course._id, type: { $ne: 'tf' } } }, { $sample: { size } }]);
 
     const questions = shuffle(picked).map((q) => ({
       questionId: q._id,

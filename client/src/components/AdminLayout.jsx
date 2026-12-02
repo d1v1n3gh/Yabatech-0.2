@@ -5,6 +5,7 @@ import { Icon, Logo } from './ui.jsx';
 const tabs = [
   { to: '/admin', label: 'Dashboard', icon: 'grid', end: true },
   { to: '/admin/questions', label: 'Questions', icon: 'question' },
+  { to: '/admin/theory', label: 'Theory', icon: 'pencil' },
   { to: '/admin/courses', label: 'Courses', icon: 'book' },
   { to: '/admin/users', label: 'Students', icon: 'users' },
 ];

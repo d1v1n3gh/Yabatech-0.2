@@ -5,10 +5,44 @@ const path = require('path');
 const fs = require('fs');
 const connectDB = require('./config/db');
 const User = require('./models/User');
+const Course = require('./models/Course');
 
 // Creates the first admin account when the server starts, if there is no admin yet.
 // Set ADMIN_MATRIC and ADMIN_PASSWORD (and optionally ADMIN_NAME, ADMIN_EMAIL) in the server settings.
 // After the admin exists this does nothing, so it is safe to leave in place.
+// ND 1 Computer Science courses (from the statement of result). Added once, only when there are no courses yet.
+const ND1_COURSES = [
+  ['COM111', 'Introduction to Computing', 'First'],
+  ['COM112', 'Introduction to Digital Electronics', 'First'],
+  ['COM113', 'Introduction to Programming', 'First'],
+  ['COM115', 'Introduction to Linux Operating System', 'First'],
+  ['COM116', 'Statistics for Computing I', 'First'],
+  ['COM117', 'Computer Application Packages I', 'First'],
+  ['GNS101', 'Use of English', 'First'],
+  ['GNS127', 'Citizenship Education', 'First'],
+  ['MTH111', 'Logic and Linear Algebra', 'First'],
+  ['COM121', 'Programming Language Using Java I', 'Second'],
+  ['COM122', 'Introduction to Internet', 'Second'],
+  ['COM124', 'Data Structure & Algorithm', 'Second'],
+  ['COM125', 'Introduction to System Analysis', 'Second'],
+  ['COM126', 'PC Upgrade & Maintenance', 'Second'],
+  ['COM127', 'Programming in C', 'Second'],
+  ['COM128', 'Introduction to Discrete Mathematics', 'Second'],
+  ['EED126', 'Introduction to Entrepreneurship', 'Second'],
+  ['GNS102', 'Communication in English I', 'Second'],
+  ['GNS121', 'Citizenship Education I', 'Second'],
+];
+
+async function ensureCourses() {
+  try {
+    if (await Course.estimatedDocumentCount()) return;
+    await Course.insertMany(ND1_COURSES.map(([courseCode, courseTitle, semester]) => ({ courseCode, courseTitle, level: 'ND1', semester })));
+    console.log(`Added ${ND1_COURSES.length} ND1 courses`);
+  } catch (err) {
+    console.error('Could not add the starting courses:', err.message);
+  }
+}
+
 async function ensureAdmin() {
   try {
     if (await User.exists({ role: 'admin' })) return;
@@ -53,6 +87,8 @@ app.use('/api/courses', require('./routes/courses'));
 app.use('/api/questions', require('./routes/questions'));
 app.use('/api/tests', require('./routes/tests'));
 app.use('/api/results', require('./routes/results'));
+app.use('/api/theory', require('./routes/theory'));
+app.use('/api/exam', require('./routes/exam'));
 app.use('/api/admin', require('./routes/admin'));
 
 app.use('/api', (req, res) => res.status(404).json({ message: 'Not found' }));
@@ -75,9 +111,9 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 connectDB()
   .then(ensureAdmin)
+  .then(ensureCourses)
   .then(() => app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`)))
   .catch((err) => {
     console.error('Could not connect to MongoDB:', err.message);
     process.exit(1);
   });
-

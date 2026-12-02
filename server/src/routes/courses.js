@@ -32,7 +32,7 @@ router.get(
     }
     const [courses, counts] = await Promise.all([
       Course.find(filter).sort({ level: 1, courseCode: 1 }).lean(),
-      Question.aggregate([{ $group: { _id: '$courseId', count: { $sum: 1 } } }]),
+      Question.aggregate([{ $match: { type: { $ne: 'tf' } } }, { $group: { _id: '$courseId', count: { $sum: 1 } } }]),
     ]);
     const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
     res.json({
